@@ -13,10 +13,8 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "ProtonCalendarWrapper",
-            path: "Sources",
-            exclude: ["icon.sketch", "default.png"],
+            path: "sources",
             resources: [
-                .copy("icon.png"),
                 .copy("inter.ttf")
             ]
         )

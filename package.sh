@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_NAME="Proton Calendar"
 EXECUTABLE_NAME="ProtonCalendarWrapper"
 
@@ -13,9 +13,11 @@ RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
 # Static icon shown in Finder / the bundled .icns. This is the "default"
 # artwork (with a baked-in day number); the live Dock icon is rendered at
-# runtime from Sources/icon.png instead.
-ICON_PNG="${ROOT_DIR}/Sources/default.png"
-PLIST_IN="${ROOT_DIR}/packaging/Info.plist"
+# runtime from package/BackgroundIcon.png instead.
+ICON_PNG="${ROOT_DIR}/package/DefaultIcon.png"
+# Base artwork (empty cutout) used by the app at runtime to draw the day number.
+BACKGROUND_PNG="${ROOT_DIR}/package/BackgroundIcon.png"
+PLIST_IN="${ROOT_DIR}/package/Info.plist"
 
 echo "==> Building (release)…"
 cd "${ROOT_DIR}"
@@ -41,6 +43,13 @@ for bundle in "${ROOT_DIR}/.build/release/"*.bundle; do
   cp -R "${bundle}" "${RESOURCES_DIR}/"
 done
 shopt -u nullglob
+
+echo "==> Copying runtime base artwork (BackgroundIcon.png)…"
+if [[ ! -f "${BACKGROUND_PNG}" ]]; then
+  echo "ERROR: missing base artwork at ${BACKGROUND_PNG}" >&2
+  exit 1
+fi
+cp "${BACKGROUND_PNG}" "${RESOURCES_DIR}/BackgroundIcon.png"
 
 echo "==> Generating .icns from ${ICON_PNG##*/}…"
 if [[ ! -f "${ICON_PNG}" ]]; then

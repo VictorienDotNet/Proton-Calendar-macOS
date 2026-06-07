@@ -10,8 +10,10 @@ final class DockIconManager {
     private var midnightTimer: Timer?
     private var lastRenderedDay: Int?
 
+    /// The base artwork (calendar with an empty cutout) lives in `package/BackgroundIcon.png`
+    /// and is copied into the app's Resources by `Build.sh`.
     private lazy var baseImage: NSImage? = {
-        guard let url = Bundle.module.url(forResource: "icon", withExtension: "png") else { return nil }
+        guard let url = Bundle.main.url(forResource: "BackgroundIcon", withExtension: "png") else { return nil }
         return NSImage(contentsOf: url)
     }()
 

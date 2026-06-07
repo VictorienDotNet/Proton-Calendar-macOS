@@ -11,7 +11,10 @@ CONTENTS_DIR="${APP_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
-ICON_PNG="${ROOT_DIR}/Sources/icon.png"
+# Static icon shown in Finder / the bundled .icns. This is the "default"
+# artwork (with a baked-in day number); the live Dock icon is rendered at
+# runtime from Sources/icon.png instead.
+ICON_PNG="${ROOT_DIR}/Sources/default.png"
 PLIST_IN="${ROOT_DIR}/packaging/Info.plist"
 
 echo "==> Building (release)…"
@@ -32,7 +35,14 @@ cp "${PLIST_IN}" "${CONTENTS_DIR}/Info.plist"
 cp "${BIN}" "${MACOS_DIR}/${EXECUTABLE_NAME}"
 chmod +x "${MACOS_DIR}/${EXECUTABLE_NAME}"
 
-echo "==> Generating .icns from icon.png…"
+echo "==> Copying SwiftPM resource bundle(s)…"
+shopt -s nullglob
+for bundle in "${ROOT_DIR}/.build/release/"*.bundle; do
+  cp -R "${bundle}" "${RESOURCES_DIR}/"
+done
+shopt -u nullglob
+
+echo "==> Generating .icns from ${ICON_PNG##*/}…"
 if [[ ! -f "${ICON_PNG}" ]]; then
   echo "ERROR: missing icon at ${ICON_PNG}" >&2
   exit 1

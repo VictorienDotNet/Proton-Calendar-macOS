@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         AppNotificationBridge.shared.requestAuthorizationIfNeeded()
+
+        DockIconManager.shared.start()
     }
 
     func userNotificationCenter(

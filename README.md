@@ -2,7 +2,7 @@
 
 A dedicated macOS app for [Proton Calendar](1), so you no longer share its window with Proton Mail. The app icon updates daily with the day number.
 
-[Download the App](https://link.victorien.net/proton-calendar-mac-os/app.zip)
+[Download the App](https://proton-calendar-app.framer.website)
 
 
 ## Behavior

@@ -11,9 +11,7 @@ It’s a simple Webview that opens calendar.proton.me. It stays signed in and do
 
 ## Developement 
 
-This app was made with Cursor Agent. I review it, but be aware that I am not a macOS developer, rather a web developer. So the code might not be the most optimised and appropriate.
-
-In order to build the app, you need Xcode. Once you have it, you can prepare the build and create the package with the following command:
+This app was made with Cursor Agent. I review it, but be aware that I am not a macOS developer, rather a web developer. So the code might not be the most optimised and appropriate. In order to build the app, you need Xcode. Once you have it, you can prepare the build and create the package with the following command:
 
 ```
 swift build -c release && ./scripts/package.sh

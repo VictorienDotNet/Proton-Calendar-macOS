@@ -1,6 +1,6 @@
 # Proton Calendar macOS
 
-A dedicated macOS app for [Proton Calendar](1). Proton Calendar no longer has the obligation to share its window with Proton Mail. You can now open Proton Calendar in a separate window. 
+A dedicated macOS app for [Proton Calendar](1), so you no longer share its window with Proton Mail. The app icon updates daily with the day number.
 
 [Download the App](https://link.victorien.net/proton-calendar-mac-os/app.zip)
 

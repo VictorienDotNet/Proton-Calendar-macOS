@@ -17,5 +17,7 @@ This app was made with Cursor Agent. I review it, but be aware that I am not a m
 swift build -c release && ./scripts/package.sh
 ```
 
+## License
 
+This project is licensed under the [MIT License](LICENSE).
 

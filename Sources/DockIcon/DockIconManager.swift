@@ -17,8 +17,14 @@ final class DockIconManager {
         return NSImage(contentsOf: url)
     }()
 
-    private lazy var font: NSFont = DockIconRenderer.makeFont(
-        size: DockIconRenderer.fontSize * DockIconRenderer.scale
+    private lazy var dayFont: NSFont = DockIconRenderer.makeFont(
+        size: DockIconRenderer.fontSize,
+        weight: 500
+    )
+
+    private lazy var weekdayFont: NSFont = DockIconRenderer.makeFont(
+        size: DockIconRenderer.weekdayFontSize,
+        weight: 600
     )
 
     private init() {}
@@ -41,11 +47,21 @@ final class DockIconManager {
     }
 
     @objc private func update() {
-        let day = Calendar.current.component(.day, from: Date())
+        let now = Date()
+        let day = Calendar.current.component(.day, from: now)
         guard day != lastRenderedDay else { return }
 
+        let weekdayIndex = Calendar.current.component(.weekday, from: now) - 1
+        let weekday = Calendar.current.shortWeekdaySymbols[weekdayIndex]
+
         guard let base = baseImage,
-              let composed = DockIconRenderer.image(for: day, baseImage: base, font: font) else {
+              let composed = DockIconRenderer.image(
+                for: day,
+                weekday: weekday,
+                baseImage: base,
+                dayFont: dayFont,
+                weekdayFont: weekdayFont
+              ) else {
             return
         }
 

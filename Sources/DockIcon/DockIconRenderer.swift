@@ -4,29 +4,37 @@ import CoreText
 /// Renders the app icon with the current day-of-month number stamped into the
 /// white cutout of the base artwork.
 ///
-/// All layout values are expressed in a 256x256 *reference* coordinate space
-/// (top-left origin, matching the design tool), then scaled up to `renderSize`.
+/// All layout values are expressed directly in `renderSize` coordinates
+/// (top-left origin, matching the design tool).
 enum DockIconRenderer {
-    /// The coordinate space the layout values below are defined in.
-    static let referenceCanvas: CGFloat = 1024
-
-    /// Day-number text box, top-left origin in reference space.
-    static let boxOrigin = CGPoint(x: 508, y: 452)
-    static let boxSize = CGSize(width: 264, height: 273)
-
-    /// Font size in reference space.
-    static let fontSize: CGFloat = 192
-
     /// Output resolution of the generated Dock image.
     static let renderSize: CGFloat = 1024
 
-    /// Solid fill color for the day number (#372580).
-    static let numberColor = NSColor(srgbRed: 0x37 / 255.0, green: 0x25 / 255.0, blue: 0x80 / 255.0, alpha: 1)
+    /// Day-number text box, top-left origin in render-space.
+    static let boxOrigin = CGPoint(x: 100, y: 400)
+    static let boxSize = CGSize(width: 824, height: 430)
 
-    static var scale: CGFloat { renderSize / referenceCanvas }
+    /// Font size in render-space.
+    static let fontSize: CGFloat = 430
 
-    /// Loads Inter (variable font) and pins the weight axis to Bold (700).
-    static func makeFont(size: CGFloat) -> NSFont {
+    /// Gradient fill for the day number, 45deg from #2992FF to #6158FF.
+    static let numberGradientStart = NSColor(srgbRed: 0x29 / 255.0, green: 0x92 / 255.0, blue: 0xFF / 255.0, alpha: 1)
+    static let numberGradientEnd = NSColor(srgbRed: 0x61 / 255.0, green: 0x58 / 255.0, blue: 0xFF / 255.0, alpha: 1)
+    static let numberGradientAngle: CGFloat = 45
+
+    /// Weekday text box, top-left origin in render-space.
+    static let weekdayBoxOrigin = CGPoint(x: 100, y: 200)
+    static let weekdayBoxSize = CGSize(width: 824, height: 194)
+
+    /// Weekday font size in render-space.
+    static let weekdayFontSize: CGFloat = 160
+
+    /// Solid fill color for the weekday (#7747FF).
+    static let weekdayColor = NSColor(srgbRed: 0x77 / 255.0, green: 0x47 / 255.0, blue: 0xFF / 255.0, alpha: 1)
+
+    /// Loads Inter (variable font) and pins the weight axis to the given value
+    /// (e.g. 500 == Medium, 600 == Semibold).
+    static func makeFont(size: CGFloat, weight: Int) -> NSFont {
         let fallback = NSFont.boldSystemFont(ofSize: size)
         guard let url = Bundle.module.url(forResource: "inter", withExtension: "ttf") else {
             return fallback
@@ -41,8 +49,8 @@ enum DockIconRenderer {
 
         let psName = (cgFont.postScriptName as String?) ?? "Inter"
 
-        // 'wght' axis tag = 0x77676874; 700 == Bold.
-        let variation: [Int: Int] = [0x77676874: 700]
+        // 'wght' axis tag = 0x77676874.
+        let variation: [Int: Int] = [0x77676874: weight]
         let descriptor = NSFontDescriptor(fontAttributes: [
             .name: psName,
             NSFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): variation
@@ -51,8 +59,14 @@ enum DockIconRenderer {
         return NSFont(descriptor: descriptor, size: size) ?? fallback
     }
 
-    /// Produces the composed icon for a given day (1...31).
-    static func image(for day: Int, baseImage: NSImage, font: NSFont) -> NSImage? {
+    /// Produces the composed icon for a given day (1...31) and weekday label (e.g. "Wed").
+    static func image(
+        for day: Int,
+        weekday: String,
+        baseImage: NSImage,
+        dayFont: NSFont,
+        weekdayFont: NSFont
+    ) -> NSImage? {
         let size = NSSize(width: renderSize, height: renderSize)
         let image = NSImage(size: size)
 
@@ -68,32 +82,93 @@ enum DockIconRenderer {
             fraction: 1.0
         )
 
-        // Text box in rendered coordinates. AppKit uses a bottom-left origin,
-        // so convert the top-down y from the design space.
-        let boxX = boxOrigin.x * scale
-        let boxW = boxSize.width * scale
-        let boxH = boxSize.height * scale
-        let boxY = renderSize - (boxOrigin.y * scale) - boxH
+        drawCentered(weekday, font: weekdayFont, color: weekdayColor, boxOrigin: weekdayBoxOrigin, boxSize: weekdayBoxSize, in: ctx)
+        drawGradientCentered(
+            "\(day)",
+            font: dayFont,
+            startColor: numberGradientStart,
+            endColor: numberGradientEnd,
+            angleDegrees: numberGradientAngle,
+            boxOrigin: boxOrigin,
+            boxSize: boxSize,
+            in: ctx
+        )
 
-        let path = glyphPath(for: "\(day)", font: font)
+        return image
+    }
+
+    /// Builds the glyph outlines for `string` and centers them within a top-left-origin
+    /// box, converting to AppKit's bottom-left coordinate space.
+    private static func centeredGlyphPath(
+        for string: String,
+        font: NSFont,
+        boxOrigin: CGPoint,
+        boxSize: CGSize
+    ) -> CGPath? {
+        let boxY = renderSize - boxOrigin.y - boxSize.height
+
+        let path = glyphPath(for: string, font: font)
         let bounds = path.boundingBoxOfPath
-        guard bounds.width.isFinite, bounds.height.isFinite, !bounds.isEmpty else {
-            return image
-        }
+        guard bounds.width.isFinite, bounds.height.isFinite, !bounds.isEmpty else { return nil }
 
-        // Center the glyphs within the box.
-        let dx = boxX + (boxW - bounds.width) / 2 - bounds.minX
-        let dy = boxY + (boxH - bounds.height) / 2 - bounds.minY
+        let dx = boxOrigin.x + (boxSize.width - bounds.width) / 2 - bounds.minX
+        let dy = boxY + (boxSize.height - bounds.height) / 2 - bounds.minY
         var transform = CGAffineTransform(translationX: dx, y: dy)
-        guard let centered = path.copy(using: &transform) else { return image }
+        return path.copy(using: &transform)
+    }
+
+    /// Draws `string` centered within a top-left-origin box, filled with a solid color.
+    private static func drawCentered(
+        _ string: String,
+        font: NSFont,
+        color: NSColor,
+        boxOrigin: CGPoint,
+        boxSize: CGSize,
+        in ctx: CGContext
+    ) {
+        guard let centered = centeredGlyphPath(for: string, font: font, boxOrigin: boxOrigin, boxSize: boxSize) else { return }
 
         ctx.saveGState()
         ctx.addPath(centered)
-        ctx.setFillColor(numberColor.cgColor)
+        ctx.setFillColor(color.cgColor)
         ctx.fillPath()
         ctx.restoreGState()
+    }
 
-        return image
+    /// Draws `string` centered within a top-left-origin box, filled with a linear
+    /// gradient. `angleDegrees` follows the CSS `linear-gradient()` convention:
+    /// 0deg points up, increasing clockwise.
+    private static func drawGradientCentered(
+        _ string: String,
+        font: NSFont,
+        startColor: NSColor,
+        endColor: NSColor,
+        angleDegrees: CGFloat,
+        boxOrigin: CGPoint,
+        boxSize: CGSize,
+        in ctx: CGContext
+    ) {
+        guard let centered = centeredGlyphPath(for: string, font: font, boxOrigin: boxOrigin, boxSize: boxSize) else { return }
+
+        let bounds = centered.boundingBoxOfPath
+        let radians = angleDegrees * .pi / 180
+        let direction = CGVector(dx: sin(radians), dy: cos(radians))
+        let length = abs(bounds.width * direction.dx) + abs(bounds.height * direction.dy)
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let start = CGPoint(x: center.x - direction.dx * length / 2, y: center.y - direction.dy * length / 2)
+        let end = CGPoint(x: center.x + direction.dx * length / 2, y: center.y + direction.dy * length / 2)
+
+        guard let gradient = CGGradient(
+            colorsSpace: CGColorSpaceCreateDeviceRGB(),
+            colors: [startColor.cgColor, endColor.cgColor] as CFArray,
+            locations: nil
+        ) else { return }
+
+        ctx.saveGState()
+        ctx.addPath(centered)
+        ctx.clip()
+        ctx.drawLinearGradient(gradient, start: start, end: end, options: [])
+        ctx.restoreGState()
     }
 
     /// Builds a single `CGPath` containing the outlines of every glyph in `string`.

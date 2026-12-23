@@ -71,6 +71,46 @@ sips -z 1024 1024 "${ICON_PNG}" --out "${ICONSET_DIR}/icon_512x512@2x.png" >/dev
 iconutil -c icns "${ICONSET_DIR}" -o "${RESOURCES_DIR}/AppIcon.icns"
 rm -rf "${ICONSET_DIR}"
 
+# Sign last: any change to the bundle afterwards invalidates the signature.
+# SIGN_IDENTITY   "Developer ID Application: …" (defaults to an ad-hoc signature)
+# NOTARY_PROFILE  profile saved with `xcrun notarytool store-credentials`
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+ZIP_PATH="${DIST_DIR}/Proton-Calendar.zip"
+
+if [[ -n "${NOTARY_PROFILE}" && "${SIGN_IDENTITY}" == "-" ]]; then
+  echo "ERROR: notarization requires SIGN_IDENTITY to be a Developer ID" >&2
+  exit 1
+fi
+
+echo "==> Signing (${SIGN_IDENTITY})…"
+xattr -cr "${APP_DIR}"
+if [[ "${SIGN_IDENTITY}" == "-" ]]; then
+  codesign --force --sign - "${APP_DIR}"
+else
+  codesign --force --options runtime --timestamp --sign "${SIGN_IDENTITY}" "${APP_DIR}"
+fi
+codesign --verify --deep --strict "${APP_DIR}"
+
+create_zip() {
+  rm -f "${ZIP_PATH}"
+  ditto -c -k --norsrc --keepParent "${APP_DIR}" "${ZIP_PATH}"
+}
+
+echo "==> Creating ${ZIP_PATH##*/}…"
+create_zip
+
+if [[ -n "${NOTARY_PROFILE}" ]]; then
+  echo "==> Notarizing…"
+  xcrun notarytool submit "${ZIP_PATH}" --keychain-profile "${NOTARY_PROFILE}" --wait
+  xcrun stapler staple "${APP_DIR}"
+  create_zip  # re-zip so the download includes the stapled ticket
+else
+  echo "NOTE: not notarized. Downloaders must allow the app in"
+  echo "      System Settings > Privacy & Security > Open Anyway."
+fi
+
 echo "==> Done: ${APP_DIR}"
+echo "    Upload: ${ZIP_PATH}"
 echo "Tip: You can move it to /Applications."
 

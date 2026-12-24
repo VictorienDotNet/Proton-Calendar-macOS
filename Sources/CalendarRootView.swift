@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct CalendarRootView: View {
+    @Environment(\.openWindow) private var openWindow
+
     var body: some View {
         ProtonWebView(
             initialURL: URL(string: "https://calendar.proton.me/")!
@@ -9,6 +11,9 @@ struct CalendarRootView: View {
         )
         .background(WindowTitleHider())
         .ignoresSafeArea()
+        .onAppear {
+            ICSImporter.shared.openMainWindow = { openWindow(id: ProtonCalendarWrapperApp.mainWindowID) }
+        }
     }
 }
 

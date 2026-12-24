@@ -1,13 +1,17 @@
 # Proton Calendar macOS
 
-A dedicated macOS app for [Proton Calendar](1), so you no longer share its window with Proton Mail. The app icon updates daily with the day number.
+A dedicated macOS app for [Proton Calendar](1), so you no longer share its window with Proton Mail. 
 
 [Download the App](https://proton-calendar-app.framer.website)
 
 
 ## Behavior
 
-It’s a simple Webview that opens calendar.proton.me. It stays signed in and doesn't cache any app assets. It doesn't accept other URLs than proton.me and will open in an external browser any external website, like a Zoom meeting for example.
+It’s a simple Webview that opens calendar.proton.me. It stays signed in and doesn't cache any app assets. It doesn't accept other URLs than proton.me and will open in an external browser any external website, like a Zoom meeting for example. The app icon updates daily with the day number.
+
+### Open `.ics` files
+
+Right-click an `.ics` file and choose Open With > Proton Calendar, or drop it on the Dock icon. 
 
 ## Developement 
 

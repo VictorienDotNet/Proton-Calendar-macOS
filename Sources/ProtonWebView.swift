@@ -20,6 +20,7 @@ struct ProtonWebView: NSViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
 
         // Keep sign-in across restarts (persistent cookies/storage),
@@ -31,6 +32,7 @@ struct ProtonWebView: NSViewRepresentable {
         WKWebsiteDataStore.default().removeData(ofTypes: cacheTypes, modifiedSince: .distantPast) {}
 
         webView.load(URLRequest(url: initialURL))
+        ICSImporter.shared.webView = webView
         return webView
     }
 
@@ -40,7 +42,7 @@ struct ProtonWebView: NSViewRepresentable {
         Coordinator()
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         private let allowedHostSuffixes: [String] = [
             "proton.me",
         ]
@@ -89,6 +91,22 @@ struct ProtonWebView: NSViewRepresentable {
             }
 
             decisionHandler(.allow)
+        }
+
+        // Without this, "Choose a file" buttons do nothing in a WKWebView.
+        func webView(
+            _ webView: WKWebView,
+            runOpenPanelWith parameters: WKOpenPanelParameters,
+            initiatedByFrame frame: WKFrameInfo,
+            completionHandler: @escaping ([URL]?) -> Void
+        ) {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = parameters.allowsDirectories
+            panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+            panel.begin { response in
+                completionHandler(response == .OK ? panel.urls : nil)
+            }
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
